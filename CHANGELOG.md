@@ -1,11 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.5.4 - 2026-12-14
 
 ### Added
 
-- Bulkhead recognizes Kimi CLI / Kimi Code CLI sessions in status and session ownership checks.
-- Bulkhead recognizes Kilo Code CLI sessions in status and session ownership checks.
+- Bulkhead recognizes Kimi CLI / Kimi Code CLI sessions in status and session ownership checks, including Kimi Code started through its npm package, which sets its process title to `kimi-code`.
+- Bulkhead recognizes Kilo Code CLI sessions in status and session ownership checks, including Kilo Code started through its npm launcher (`kilo`, `kilocode`).
+- Bulkhead recognizes OpenHands CLI (`openhands`), Mistral Vibe (`vibe`) and Continue CLI (`cn`) sessions in status and session ownership checks.
 
 ## 0.5.3 - 2026-11-30
 
