@@ -371,6 +371,27 @@ test('bsd-pkill: on macOS, a long option or a second pattern is blocked (anthrop
   assert.strictEqual(rule(cmd, lone([], ['bsd-pkill']), 'sh', 'darwin'), null, 'switched off')
 })
 
+test('bsd-pkill: a redirection after the pattern is not a second pattern', () => {
+  for (const c of [
+    'pkill -f gcloud.py 2>/dev/null', 'pkill -f gcloud.py >/dev/null 2>&1', 'pkill -f gcloud.py &>/dev/null',
+    'pkill -f gcloud.py &> /dev/null || true', 'pkill -f gcloud.py > /tmp/x.log 2>&1; sleep 1', 'pkill -f gcloud.py 2>>err.log',
+    'pkill 2>/dev/null -f gcloud.py', 'sudo pkill -f gcloud.py 2>/dev/null',
+  ]) {
+    assert.strictEqual(rule(c, lone([]), 'sh', 'darwin'), null, c)
+    assert.strictEqual(rule(c, lone([]), 'sh', 'linux'), null, c)
+  }
+  // what is left after the redirection still counts
+  for (const c of [
+    'pkill -f gcloud.py 2>/dev/null -u kms', 'pkill -f "cat" -n 2>/dev/null', 'pkill -f a b 2>/dev/null',
+    'pkill -f "next-server|next dev.*3600" -u $USER -f 2>/dev/null; lsof -tiTCP:3600 -sTCP:LISTEN | xargs -r kill 2>/dev/null',
+  ]) assert.strictEqual(rule(c, lone([]), 'sh', 'darwin'), 'bsd-pkill', c)
+  const hit = classify('pkill -f gcloud.py -n 2>/dev/null', {}, 'sh', null, 'darwin')
+  assert.match(hit.why, /so "-n" after it is another pattern/)
+  for (const c of ['pkill node 2>/dev/null', 'pkill node >/dev/null 2>&1', 'pkill 2>/dev/null node', 'killall node &>/dev/null', 'killall 2>/dev/null node']) {
+    assert.ok(rule(c, lone([]), 'sh', 'darwin'), c)
+  }
+})
+
 test('BSD pkill: each extra pattern is checked like the first', () => {
   const many = Array.from({ length: 8 }, (_, i) => proc(600 + i, 1, 'python3', `python3 worker.py --id ${i}`, T0))
   assert.strictEqual(rule('pkill -f gcloud.py worker.py', lone(many, ['bsd-pkill']), 'sh', 'darwin'), 'broad-pattern')

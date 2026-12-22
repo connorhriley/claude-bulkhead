@@ -170,8 +170,21 @@ function softName(pattern, full) {
   return null
 }
 
+// The shell takes redirections (2>/dev/null, >/dev/null 2>&1, &> file) out before the program sees
+// its arguments, so to pkill they are not patterns.
+function dropRedirects(argv) {
+  const out = []
+  for (let k = 0; k < argv.length; k++) {
+    const m = k > 0 && /^(?:\d*|&)(?:>>|>\||<>|>|<)(&?)(.*)$/s.exec(argv[k])
+    if (!m || m[2].startsWith('(')) { out.push(argv[k]); continue }
+    if (!m[2]) k++ // "> file": the target is the next word
+  }
+  return out
+}
+
 // pkill, killall: [rule, why] to block now, [rule, why, check] to block when check(table) says so.
 function checkPkill(argv, names, { stdin = [], off = new Set(), platform = process.platform } = {}) {
+  argv = dropRedirects(argv)
   const b = shell.bin(argv[0])
   if (b === 'pkill') {
     const bsd = BSD.test(platform)
