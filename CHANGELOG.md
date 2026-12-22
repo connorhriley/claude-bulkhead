@@ -1,10 +1,15 @@
 # Changelog
 
-## Unreleased
+## 0.5.5 - 2026-12-23
 
 ### Added
 
 - Bulkhead recognizes Rovo CLI and Rovo Dev CLI sessions in status and session ownership checks.
+- Claude Code shows one line asking for a GitHub star at session start, once per machine, after bulkhead has blocked five commands there. It shares the `star-asked` marker with `bulkhead scan`, so a machine that was asked by one is not asked by the other, and it stays silent in CI and headless runs.
+
+### Fixed
+
+- `bsd-pkill` no longer blocks `pkill -f <pattern> 2>/dev/null` on macOS. A redirection after the pattern was read as a second pattern; the shell removes it before `pkill` sees its arguments. Options after the pattern are still blocked.
 
 ## 0.5.4 - 2026-12-14
 
