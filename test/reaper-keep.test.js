@@ -182,6 +182,30 @@ test('first run: fails open when the state dir cannot be created', () => {
   assert.strictEqual(notices.firstRun(path.join(file, 'sub')), null)
 })
 
+test('star request: once per machine, after a few blocks, never in a headless run', () => {
+  const dir = tempDir()
+  const block = (guard = 'kill-guard') => fs.appendFileSync(path.join(dir, 'events.jsonl'), JSON.stringify({ time: new Date().toISOString(), guard, rule: 'x' }) + '\n')
+  assert.strictEqual(notices.starAsk(dir, {}), null, 'no log yet')
+  for (let k = 0; k < notices.STAR_AFTER - 1; k++) block()
+  block('orphan-reaper')
+  assert.strictEqual(notices.starAsk(dir, {}), null, 'reaped processes are not blocks')
+  block()
+  assert.strictEqual(notices.starAsk(dir, { CI: 'true' }), null)
+  assert.strictEqual(notices.starAsk(dir, { CLAUDE_CODE_ENTRYPOINT: 'sdk-cli' }), null)
+  assert.ok(!fs.existsSync(path.join(dir, notices.STAR_ASKED)), 'a run nobody sees does not use it up')
+  assert.match(notices.starAsk(dir, { CLAUDE_CODE_ENTRYPOINT: 'cli' }), /^bulkhead has blocked 5 commands .*github\.com\/dooly6276\/claude-bulkhead \(shown once\)$/)
+  block()
+  assert.strictEqual(notices.starAsk(dir, {}), null, 'shown once')
+})
+
+test('star request: a scan that already asked counts, and a missing state dir is quiet', () => {
+  const dir = tempDir()
+  for (let k = 0; k < 9; k++) fs.appendFileSync(path.join(dir, 'events.jsonl'), JSON.stringify({ time: new Date().toISOString(), guard: 'kill-guard' }) + '\n')
+  fs.writeFileSync(path.join(dir, notices.STAR_ASKED), 'x')
+  assert.strictEqual(notices.starAsk(dir, {}), null)
+  assert.strictEqual(notices.starAsk(path.join(dir, 'nope'), {}), null)
+})
+
 test('SessionStart message joins first run and reaped notices, then goes quiet', () => {
   const dir = tempDir()
   notices.append(dir, [{ label: 'vite', port: 5231, project: null }])

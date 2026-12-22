@@ -1,7 +1,7 @@
 'use strict'
 // SessionStart, one message for the user: the first-run line (once ever), what orphan-reaper stopped
-// since the last message, and a broken config file. The guards ignore a broken file and run on
-// their defaults, so without this nobody would notice a typo.
+// since the last message, a star request (once ever, after a few blocks), and a broken config file.
+// The guards ignore a broken file and run on their defaults, so without this nobody would notice a typo.
 const { load } = require('./config')
 const { shortPath } = require('./cli-util')
 const { stateDir } = require('./hook')
@@ -23,6 +23,7 @@ function message(input, dir = stateDir()) {
   const parts = [
     part(() => notices.firstRun(dir)),
     part(() => notices.format(notices.claim(dir))),
+    part(() => notices.starAsk(dir)),
     part(() => notice(load({ cwd: process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd() }))),
   ].filter(Boolean)
   return parts.length ? parts.join('\n') : null
